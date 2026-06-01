@@ -128,19 +128,37 @@ def descargar_ecmwf(job_id):
 
         ds = xr.open_dataset(grib, engine="cfgrib", backend_kwargs={"indexpath": ""})
         p = ds.sel(latitude=PUNTO_LAT, longitude=lon_ecmwf, method="nearest")
+        
+        print("Variables ECMWF:", list(p.data_vars))
+        
+        def get_var(ds, names):
+            for name in names:
+                if name in ds.data_vars:
+                    return ds[name]
+            raise RuntimeError(
+                f"No encuentro ninguna variable de {names}. "
+                f"Disponibles: {list(ds.data_vars)}"
+            )
+        
+        msl = get_var(p, ["msl", "prmsl"])
+        u10 = get_var(p, ["u10", "10u"])
+        v10 = get_var(p, ["v10", "10v"])
+        
         t_valid = pd.Timestamp(p.valid_time.values).to_pydatetime().replace(tzinfo=None)
-
+        
         rows.append({
             "time": t_valid,
-            "msl_hPa": float(p.msl.values) / 100.0,
-            "u10": float(p.u10.values),
-            "v10": float(p.v10.values),
+            "msl_hPa": float(msl.values) / 100.0,
+            "u10": float(u10.values),
+            "v10": float(v10.values),
             "fuente": "forecast",
             "lat_grid": float(p.latitude.values),
-            "lon_grid": float(p.longitude.values if p.longitude.values <= 180 else p.longitude.values - 360),
+            "lon_grid": float(
+                p.longitude.values
+                if p.longitude.values <= 180
+                else p.longitude.values - 360
+            ),
         })
-        ds.close()
-
     df = pd.DataFrame(rows).sort_values("time").drop_duplicates("time").reset_index(drop=True)
     df["wind_speed"] = np.sqrt(df.u10**2 + df.v10**2)
 
