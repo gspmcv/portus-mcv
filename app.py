@@ -81,6 +81,7 @@ def descargar_ecmwf(job_id):
 
     try:
         from ecmwf.opendata import Client
+        import cfgrib
         import xarray as xr
     except Exception as e:
         raise RuntimeError(f"No están disponibles ecmwf-opendata/cfgrib/xarray: {e}")
