@@ -7,6 +7,9 @@ import uuid
 import threading
 from pathlib import Path
 from datetime import datetime, timedelta, timezone
+from zoneinfo import ZoneInfo
+
+LOCAL_TZ = ZoneInfo("Europe/Madrid")
 
 import numpy as np
 import pandas as pd
@@ -68,7 +71,7 @@ def stage(job_id, progress, message):
 
 
 def utc_now_floor():
-    return datetime.now(timezone.utc).replace(minute=0, second=0, microsecond=0).replace(tzinfo=None)
+    return datetime.now(LOCAL_TZ).replace(minute=0, second=0, microsecond=0, tzinfo=None)
 
 
 # ----------------- ECMWF -----------------
@@ -330,7 +333,7 @@ def combinar(job_id, df_meteo, df_astro, df_mareo):
         return round(float(v), nd)
 
     result = {
-        "generated_at": datetime.utcnow().strftime("%d-%m-%Y %H:%M UTC"),
+        "generated_at": datetime.now(LOCAL_TZ).strftime("%d-%m-%Y %H:%M Madrid"),
         "period": {
             "start": df.time.iloc[0].strftime("%d-%m-%Y %H:%M"),
             "end": df.time.iloc[-1].strftime("%d-%m-%Y %H:%M"),
@@ -375,7 +378,7 @@ def run_job(job_id):
         df_ecmwf = descargar_ecmwf(job_id)
         df_meteo = calcular_modelo_meteo(job_id, df_ecmwf)
         df_astro = leer_astro(job_id)
-        hoy = datetime.utcnow().replace(hour=0, minute=0, second=0, microsecond=0)
+        hoy = datetime.now(LOCAL_TZ).replace(hour=0, minute=0, second=0, microsecond=0, tzinfo=None)
         df_mareo = cargar_mareografo(job_id, hoy, n_dias=3)
         result = combinar(job_id, df_meteo, df_astro, df_mareo)
         set_job(job_id, status="done", progress=100, message="Listo.", result=result)
